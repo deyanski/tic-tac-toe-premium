@@ -7,6 +7,9 @@ dist/
 # coverage reports
 coverage/
 
+# TypeScript incremental build cache
+*.tsbuildinfo
+
 # local env files
 .env
 .env.local
@@ -19,6 +22,7 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+.vscode/
 
 # vite cache
 .vite/
