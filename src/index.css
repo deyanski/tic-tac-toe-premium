@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Use .dark class (not media query) for dark variant */
+@variant dark (&:where(.dark, .dark *));
+
 /* ─── Custom theme tokens ─────────────────────────────── */
 @theme {
   --font-display: 'Rajdhani', sans-serif;
