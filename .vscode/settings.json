@@ -1,6 +1,7 @@
 {
     "chat.tools.terminal.autoApprove": {
         "npm install": true,
-        "Set-ExecutionPolicy": true
+        "Set-ExecutionPolicy": true,
+        "npx vitest": true
     }
 }

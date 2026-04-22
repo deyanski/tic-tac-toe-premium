@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { Board } from '../types'
 import { getHardMove, getEasyMove } from '../logic/aiLogic'
 import { checkWinner, isDraw, applyMove, getAvailableMoves } from '../logic/gameLogic'
+import { AppError } from '../AppError'
 
 const E = null
 
@@ -66,5 +67,17 @@ describe('getEasyMove', () => {
   it('returns the only available cell when one remains', () => {
     const board: Board = ['X', 'O', 'X', 'O', 'X', 'O', 'X', 'O', E]
     expect(getEasyMove(board)).toBe(8)
+  })
+
+  it('throws AppError when board is full', () => {
+    const board: Board = ['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', 'X']
+    expect(() => getEasyMove(board)).toThrow(AppError)
+  })
+})
+
+describe('getHardMove — full board guard', () => {
+  it('throws AppError when board is full', () => {
+    const board: Board = ['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', 'X']
+    expect(() => getHardMove(board)).toThrow(AppError)
   })
 })

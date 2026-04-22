@@ -1,5 +1,6 @@
 import type { Board, Player } from '../types'
 import { checkWinner, isDraw, getAvailableMoves, applyMove } from './gameLogic'
+import { AppError } from '../AppError'
 
 const AI: Player = 'O'
 const HUMAN: Player = 'X'
@@ -37,6 +38,7 @@ function minimax(board: Board, isMaximizing: boolean, alpha: number, beta: numbe
 
 export function getHardMove(board: Board): number {
   const moves = getAvailableMoves(board)
+  if (moves.length === 0) throw new AppError('getHardMove called on a full board')
   let bestScore = -Infinity
   let bestMove = moves[0]
 
@@ -54,5 +56,6 @@ export function getHardMove(board: Board): number {
 
 export function getEasyMove(board: Board): number {
   const moves = getAvailableMoves(board)
+  if (moves.length === 0) throw new AppError('getEasyMove called on a full board')
   return moves[Math.floor(Math.random() * moves.length)]
 }

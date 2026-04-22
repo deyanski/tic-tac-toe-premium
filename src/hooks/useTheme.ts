@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export function useTheme() {
   const [dark, setDark] = useState<boolean>(() => {
-    const stored = localStorage.getItem('theme')
+    const stored = localStorage.getItem('tic-tac-toe-premium:theme')
     if (stored) return stored === 'dark'
     return window.matchMedia('(prefers-color-scheme: dark)').matches
   })
@@ -14,7 +14,7 @@ export function useTheme() {
     } else {
       root.classList.remove('dark')
     }
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
+    localStorage.setItem('tic-tac-toe-premium:theme', dark ? 'dark' : 'light')
   }, [dark])
 
   return { dark, toggleTheme: () => setDark((d) => !d) }

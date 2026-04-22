@@ -71,6 +71,30 @@ describe('App — cell interaction', () => {
     // Only one X should be rendered
     expect(screen.getAllByText('X')).toHaveLength(1)
   })
+
+  it('ignores clicks on empty cells after the game is won', async () => {
+    const aiModule = await import('../logic/aiLogic')
+    vi.spyOn(aiModule, 'getEasyMove')
+      .mockReturnValueOnce(8)
+      .mockReturnValueOnce(6)
+
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /easy/i }))
+    const getCells = () => screen.getAllByRole('button', { name: /cell/i })
+
+    fireEvent.click(getCells()[0])
+    await act(async () => { vi.advanceTimersByTime(500) })
+    fireEvent.click(getCells()[1])
+    await act(async () => { vi.advanceTimersByTime(500) })
+    fireEvent.click(getCells()[2])
+    await act(async () => {})
+
+    // Game is won — clicking an empty cell should not change board
+    const xCountBefore = screen.getAllByText('X').length
+    const emptyCells = screen.getAllByRole('button', { name: /^cell \d+$/i })
+    if (emptyCells.length > 0) fireEvent.click(emptyCells[0])
+    expect(screen.getAllByText('X').length).toBe(xCountBefore)
+  })
 })
 
 describe('App — reset', () => {
@@ -126,7 +150,7 @@ describe('App — theme toggle', () => {
 
   it('adds dark class back when toggling to dark', () => {
     document.documentElement.classList.remove('dark')
-    localStorage.setItem('theme', 'light')
+    localStorage.setItem('tic-tac-toe-premium:theme', 'light')
     render(<App />)
     const themeBtn = screen.getByRole('button', { name: /switch to dark mode/i })
     fireEvent.click(themeBtn)
@@ -161,5 +185,109 @@ describe('App — win scenario', () => {
     await act(async () => {})
 
     expect(screen.getByText(/you win/i)).toBeInTheDocument()
+  })
+})
+
+describe('App — stale timer safety', () => {
+  it('does not corrupt board when reset is clicked while AI is thinking', async () => {
+    render(<App />)
+    const cells = screen.getAllByRole('button', { name: /cell/i })
+
+    // Trigger AI thinking (timer started but not yet fired)
+    fireEvent.click(cells[0])
+
+    // Reset immediately, before the AI timer fires
+    fireEvent.click(screen.getByRole('button', { name: /reset/i }))
+
+    // Now fire the stale timer — board should still be empty
+    await act(async () => { vi.advanceTimersByTime(500) })
+
+    // All cells should still be empty (stale timer was cancelled)
+    const resetCells = screen.getAllByRole('button', { name: /^cell \d+$/i })
+    expect(resetCells).toHaveLength(9)
+  })
+
+  it('does not corrupt board when difficulty changes while AI is thinking', async () => {
+    render(<App />)
+    const cells = screen.getAllByRole('button', { name: /cell/i })
+
+    fireEvent.click(cells[0])
+
+    // Switch difficulty before AI fires
+    fireEvent.click(screen.getByRole('button', { name: /easy/i }))
+
+    await act(async () => { vi.advanceTimersByTime(500) })
+
+    const resetCells = screen.getAllByRole('button', { name: /^cell \d+$/i })
+    expect(resetCells).toHaveLength(9)
+  })
+})
+
+describe('App — draw scenario', () => {
+  it('shows draw message when board fills without a winner', async () => {
+    // Draw board: X@[0,2,4,5,7]  O@[1,3,6,8]
+    // No winner in any line — verified exhaustively
+    const aiModule = await import('../logic/aiLogic')
+    vi.spyOn(aiModule, 'getEasyMove')
+      .mockReturnValueOnce(1) // after human 0
+      .mockReturnValueOnce(3) // after human 2
+      .mockReturnValueOnce(6) // after human 4
+      .mockReturnValueOnce(8) // after human 5
+      // human plays 7 → fills board → draw (no AI call)
+
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /easy/i }))
+    const getCells = () => screen.getAllByRole('button', { name: /cell/i })
+
+    for (const idx of [0, 2, 4, 5]) {
+      fireEvent.click(getCells()[idx])
+      await act(async () => { vi.advanceTimersByTime(500) })
+    }
+
+    // Final human move — fills board
+    fireEvent.click(getCells()[7])
+    await act(async () => {})
+
+    expect(screen.getByText(/it's a draw/i)).toBeInTheDocument()
+  })
+})
+
+describe('App — AI win scenario', () => {
+  it('shows "CPU wins!" when AI completes a row', async () => {
+    // Human plays [0,1,6], AI mocked to play [3,4,5] → O wins row [3,4,5]
+    const aiModule = await import('../logic/aiLogic')
+    vi.spyOn(aiModule, 'getEasyMove')
+      .mockReturnValueOnce(3) // after human 0
+      .mockReturnValueOnce(4) // after human 1
+      .mockReturnValueOnce(5) // after human 6 → O wins [3,4,5]
+
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /easy/i }))
+    const getCells = () => screen.getAllByRole('button', { name: /cell/i })
+
+    fireEvent.click(getCells()[0])
+    await act(async () => { vi.advanceTimersByTime(500) })
+
+    fireEvent.click(getCells()[1])
+    await act(async () => { vi.advanceTimersByTime(500) })
+
+    fireEvent.click(getCells()[6])
+    await act(async () => { vi.advanceTimersByTime(500) })
+
+    expect(screen.getByText(/cpu wins/i)).toBeInTheDocument()
+  })
+})
+
+describe('App — localStorage theme key', () => {
+  it('persists theme under namespaced key', () => {
+    render(<App />)
+    expect(localStorage.getItem('tic-tac-toe-premium:theme')).toBe('dark')
+  })
+
+  it('reads namespaced key on mount', () => {
+    localStorage.setItem('tic-tac-toe-premium:theme', 'light')
+    document.documentElement.classList.remove('dark')
+    render(<App />)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 })

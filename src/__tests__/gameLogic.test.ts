@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { Board } from '../types'
 import { checkWinner, isDraw, getAvailableMoves, applyMove, getWinningLine } from '../logic/gameLogic'
+import { AppError } from '../AppError'
 
 const E = null
 
@@ -81,6 +82,16 @@ describe('applyMove', () => {
     const board: Board = [E, E, E, E, E, E, E, E, E]
     applyMove(board, 4, 'X')
     expect(board[4]).toBeNull()
+  })
+
+  it('throws AppError for out-of-range index (negative)', () => {
+    const board: Board = [E, E, E, E, E, E, E, E, E]
+    expect(() => applyMove(board, -1, 'X')).toThrow(AppError)
+  })
+
+  it('throws AppError for out-of-range index (too large)', () => {
+    const board: Board = [E, E, E, E, E, E, E, E, E]
+    expect(() => applyMove(board, 9, 'X')).toThrow(AppError)
   })
 })
 

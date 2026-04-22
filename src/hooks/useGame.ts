@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Board, Difficulty, Player } from '../types'
 import { checkWinner, isDraw } from '../logic/gameLogic'
 import { getEasyMove, getHardMove } from '../logic/aiLogic'
@@ -12,6 +12,12 @@ export function useGame() {
   const [scores, setScores] = useState<Record<Player, number>>({ X: 0, O: 0 })
   const [difficulty, setDifficulty] = useState<Difficulty>('hard')
   const [aiThinking, setAiThinking] = useState(false)
+  const aiTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  // Cancel any pending AI timer on unmount
+  useEffect(() => {
+    return () => clearTimeout(aiTimerRef.current)
+  }, [])
 
   const handleCellClick = useCallback(
     (index: number) => {
@@ -40,13 +46,13 @@ export function useGame() {
       setCurrentPlayer('O')
       setAiThinking(true)
 
-      setTimeout(() => {
+      clearTimeout(aiTimerRef.current)
+      aiTimerRef.current = setTimeout(() => {
         const aiMove = difficulty === 'hard' ? getHardMove(newBoard) : getEasyMove(newBoard)
         const aiBoard = [...newBoard] as Board
         aiBoard[aiMove] = 'O'
 
         const aiWin = checkWinner(aiBoard)
-        const aiDraw = isDraw(aiBoard)
 
         setBoard(aiBoard)
         setAiThinking(false)
@@ -54,8 +60,6 @@ export function useGame() {
         if (aiWin) {
           setWinner(aiWin)
           setScores((s) => ({ ...s, [aiWin]: s[aiWin] + 1 }))
-        } else if (aiDraw) {
-          setWinner('draw')
         } else {
           setCurrentPlayer('X')
         }
@@ -65,6 +69,7 @@ export function useGame() {
   )
 
   const resetGame = useCallback(() => {
+    clearTimeout(aiTimerRef.current)
     setBoard([...EMPTY_BOARD])
     setCurrentPlayer('X')
     setWinner(null)
@@ -72,6 +77,7 @@ export function useGame() {
   }, [])
 
   const changeDifficulty = useCallback((d: Difficulty) => {
+    clearTimeout(aiTimerRef.current)
     setDifficulty(d)
     setBoard([...EMPTY_BOARD])
     setCurrentPlayer('X')

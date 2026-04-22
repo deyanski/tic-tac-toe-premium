@@ -1,4 +1,5 @@
 import type { Board, Cell, Player } from '../types'
+import { AppError } from '../AppError'
 
 const WIN_LINES = [
   [0, 1, 2],
@@ -42,6 +43,7 @@ export function getWinningLine(board: Board): readonly [number, number, number] 
 }
 
 export function applyMove(board: Board, index: number, player: Player): Board {
+  if (index < 0 || index > 8) throw new AppError(`applyMove: index ${index} is out of bounds`)
   const next = [...board] as Board
   next[index] = player as Cell
   return next
